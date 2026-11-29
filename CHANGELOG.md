@@ -2,6 +2,22 @@
 
 <!-- release-notes -->
 
+## v1.0.3 - 2026-11-29
+
+### Changes
+- fix(ollama): route model pulls through backend proxy
+- Hint to add an API key when a provider's models are unverified
+- Announce detected Gemini key tier and check models in background
+- Add model list refresh for OpenAI and Anthropic BYOK keys
+- Block paid Gemini models at runtime and reset model access on key change
+- Rename Endpoints Library modal to Custom Providers
+- Detect Gemini key tier and gate paid models
+- docs: standardize .devin skills, SEDD playbook, GitHub templates, and A4 user guide PDF
+- docs: add v1.0.2 release notes and annotate user guide screenshots
+- docs: update Windows-only user guide with live UI screenshots
+- docs: update English user and developer documentation
+- fix: close MCP subprocess pipes on stop; fall back to git log for empty release notes
+
 ## v1.0.2 - 2026-11-22
 
 ### Changes

@@ -1,438 +1,425 @@
-# YankeeAI Desktop — User Guide
+# YankeeAI Desktop (Windows) — Complete User Guide
 
-This guide explains how to use the desktop app for sign-in, local models, file uploads, and collections (knowledge bases).
+# Version v1.0.3(current)
 
-## Install
+## What's New in v1.0.2 (2026-11-22)
 
-Download the latest build from the [releases page](https://github.com/isods/yankeeai/releases/latest), and pick the file for your platform:
+### Highlights
 
-| Platform                             | File                               |
-| ------------------------------------ | ---------------------------------- |
-| Windows                              | `YankeeAI_<version>_x64_en-US.msi` |
-| macOS — Apple Silicon (M1 and later) | `YankeeAI_<version>_aarch64.dmg`   |
-| macOS — Intel                        | `YankeeAI_<version>_x64.dmg`       |
+- **Smart Multi-Turn Connector Decision Model:** Uses a lightweight local Transformer decision model so YankeeAI skips redundant Connector API calls on follow-up questions (`reuse_history`), omits tool prompts during casual chat (`no_tool`), and injects only relevant tools when new data or a shifted time scope (e.g., *"today"* to *"tomorrow"*) is requested.
+- **Cleaner, Deduplicated Interface:** Unified duplicate modals (**Knowledge libraries**, **API Keys**, **Ollama Setup**, **Model Browser**) and removed unused legacy UI components for a lighter, more consistent workspace.
+- **Updated Windows User Guide:** Restructured step-by-step guide with annotated screenshots covering every screen and workflow on Windows.
 
-To check which Mac you have: **Apple menu → About This Mac**, then look at **Chip** or **Processor**.
+### Reliability & Fixes
 
-### macOS
+- **Faster Startup Mounting:** Bounded the desktop startup authentication check so a slow or unresponsive backend never blocks the app window from mounting.
+- **Cleaner Document Image Retrieval:** Filtered out degenerate thin image strips when retrieving visual excerpts from PDFs and Office documents.
 
-The macOS builds are **ad-hoc signed**, not notarized by Apple, so downloading through a browser makes macOS report that it could not verify the app. There are two ways to install.
+---
 
-#### Option 1 — installer script (recommended)
+## 1. What Is YankeeAI, Exactly?
 
-This avoids the warning entirely. Open **Terminal** and run:
+YankeeAI Desktop is a Windows desktop application — a private AI workspace that runs directly on your PC instead of locking your data inside a public website. Like ChatGPT or Claude, you can ask questions, draft writing, and analyze files, while staying in full control:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/isods/yankeeai/main/install-macos.sh | bash
-```
+- **Run offline on your Windows PC:** Download local GGUF or Ollama AI models directly to your computer so private prompts and documents never leave your machine.
+- **Connect cloud models when needed:** Switch anytime to OpenAI, Google Gemini, Anthropic, or any OpenAI-compatible endpoint using your own API keys.
+- **Chat with your files & websites:** Upload PDFs, Word documents, PowerPoint decks, spreadsheets, or scraped web pages and receive answers grounded with clickable citations (`[1]`, `[2]`).
+- **Organize into Collections:** Group related documents into searchable topic libraries paired with dedicated embedding models.
+- **Query your personal tools via Connectors (MCP):** Read local folders, Office files, local email archives, read-only PostgreSQL databases, and Google services (Gmail, Calendar, Docs, Slides).
 
-The script downloads the DMG matching your Mac's architecture, verifies its SHA-256 checksum, and installs the app to `/Applications`. Because `curl` does not mark downloads with the `com.apple.quarantine` attribute, macOS skips its first-launch security check.
+### Who this guide is for
 
-To install a specific version, or somewhere other than `/Applications`:
+This guide assumes zero prior AI or programming experience. Whenever a technical word appears — such as *model*, *embedding*, or *RAG* — it is explained in plain English right where you see it and summarized in Section 2.
 
-```bash
-# Specific version
-curl -fsSL https://raw.githubusercontent.com/isods/yankeeai/main/install-macos.sh | bash -s -- 1.0.1
+| Feature | What it does | Where to find it |
+| --- | --- | --- |
+| **Native GGUF chat** | Run local GGUF models directly on your Windows CPU/GPU without Ollama | **Settings → Models & Retrieval** / **Tools → My Models** |
+| **Model Browser** | Check PC hardware fit and download GGUF (HuggingFace Hub) or Ollama models | **Tools → Model Browser** |
+| **Unified My Models** | Manage **Native**, **Ollama**, and **FastEmbed ONNX** models in one table | **Tools → My Models** |
+| **Files & Collections** | Upload documents (`<=100 MB`), organize topics, re-index, export/import ZIPs | Top-right **Folder icon** (**My Files**) |
+| **Link Library** | Save web links, crawl sub-pages, and attach scraped page context | Composer **`+ Add → Add saved links`** |
+| **RAG & Citations** | **Simple RAG (default)** or **Agent RAG**, plus per-chat Top K / Context K overrides | **Settings → Models & Retrieval** & **Conversation settings** |
+| **Connectors (MCP)** | Query Gmail, Calendar, Docs, Slides, Local Files, Documents Reader, Email Files, PostgreSQL | **Settings → Connectors** & Composer **Connectors** |
+| **Smart Tool Decision** | Transformer model skips redundant connector calls during casual chat or follow-ups | Runs automatically in chat |
+| **Knowledge Libraries** | Connect external vector search APIs or explore the built-in Demo KB | Top-right **Bookshelf icon** / **`+ Add → Knowledge libraries`** |
+| **Web Search & Vision** | Live web search with citations + image understanding (`Ctrl+V` or attach image) | Composer **Search Web** & **`+ Add → Attach image`** |
+| **Built-in Browser** | Multi-tab web browser with history autocomplete and bookmarks | **Tools → Browser** |
+| **Developer Evaluation** | Benchmark Retrieval (`Recall@K`, `NDCG@K`, `Hit@1`, `MRR@K`) and RAG with JSONL Golden Sets | **Tools → Developer** |
 
-# Custom install directory
-curl -fsSL https://raw.githubusercontent.com/isods/yankeeai/main/install-macos.sh | bash -s -- --dir "$HOME/Applications"
-```
+---
 
-If the app is already installed, the script asks before replacing it; add `--yes` to skip that prompt.
+## 2. Key Ideas Before You Begin (Plain-English Glossary)
 
-#### Option 2 — download the DMG manually
+| Term | Plain-English Meaning |
+| --- | --- |
+| **AI Model** | The "brain" generating answers. Larger models often write stronger answers but need more RAM/VRAM; smaller models reply faster on laptops. |
+| **Provider** | Where the AI model runs — **Native Local** (direct GGUF on your PC), **Ollama** (local engine), **Cloud** (OpenAI, Gemini, Anthropic), or a **Custom endpoint**. |
+| **Local vs. Cloud** | **Local** runs offline on your hardware at zero token cost; **Cloud** sends prompts over the internet to an API provider using your API key. |
+| **Embedding Model** | A lightweight local model (like *Multilingual MiniLM L12* or *BGE*) that turns document chunks into searchable vectors so YankeeAI finds relevant passages fast. |
+| **Collection** | A named folder of documents indexed together with a chosen embedding model so you can reuse or re-index an entire topic at once. |
+| **RAG** | *Retrieval-Augmented Generation* — searching your attached files, collections, or links first and handing only the best excerpts to the AI so answers stay accurate and cited. |
+| **Connector (MCP)** | A Model Context Protocol plugin letting the assistant safely read external tools (Gmail, Calendar, local folders, PostgreSQL) when relevant. |
+| **Vision** | Ability of a multimodal AI model (such as `gemma-4-E4B-it-GGUF`) to read screenshots, charts, or photos pasted into chat. |
 
-1. Download the `.dmg` for your Mac from the [releases page](https://github.com/isods/yankeeai/releases/latest).
-2. Open the DMG and drag **YankeeAI** into **Applications**.
-3. Launch the app once and dismiss the warning.
-4. Open **System Settings → Privacy & Security**, scroll to the security section, and click **Open Anyway** next to the message about YankeeAI.
-5. Enter your password, then launch the app again.
+---
 
-On macOS 15 (Sequoia) and later, right-clicking the app and choosing **Open** no longer bypasses this.
+## 3. Opening the App — A Full Tour of the Home Screen
 
-### Windows
+When you launch YankeeAI on Windows, you land on the main workspace:
 
-When installing on Windows, you may see a security warning stating that the publisher cannot be verified or the app is unsigned. This is expected: the builds are not signed with a paid code-signing certificate.
+![YankeeAI Chat Workspace Home](assets/user-guide/01_chat_home.png)
 
-**To proceed with installation:**
-1. Click **"More info"** in the Windows SmartScreen warning
-2. Click **"Run anyway"** to continue with the installation
+### Top bar, left to right
 
-The app is safe to install - this warning appears because the build is not yet signed with a trusted certificate.
+- **Sidebar toggle icon** — collapse or expand the conversation history sidebar.
+- **New Chat (`+`)** — start a fresh conversation with clean context.
+- **Clear all chats (Trash)** — remove all saved conversations when you want a clean slate.
 
-**Alternative — clear the download mark first**
+### Top-right icons
 
-Windows records where a file came from in a hidden attribute, and that is what triggers the warning. To skip clicking through it, open **PowerShell** and clear the mark before running the installer:
+- **Theme toggle (Sun / Moon)** — switch instantly between Light and Dark themes.
+- **My Files (Folder icon)** — open the global file manager and Collections workspace.
+- **Knowledge libraries (Bookshelf icon)** — connect external vector search APIs or try the built-in Demo library.
+- *Inside an active chat*, you also see **Export conversation** and **Conversation settings** (Sliders icon for per-chat retrieval overrides).
+
+### Bottom-left panel
+
+- **Account profile / Sign In** — sign in for synced account/billing features or continue in local Guest mode. Hover/click when signed in for **Settings** and **Log out**.
+- **Tools menu** — quick access to **Developer**, **My Models**, **Model Browser**, **Browser**, and **Settings**.
+
+### The message box, in detail
+
+At the bottom center is the **Composer** where you write prompts and attach context:
+
+![Composer Connectors Popover](assets/user-guide/02_composer_connectors.png)
+
+- **`+ Add`** — attach documents (**Upload files**), **Attach image**, **Add saved links** (Link library), or **Knowledge libraries**.
+- **`Connectors`** — click to open the quick popover showing active connectors and a **Manage ↗** shortcut to **Settings → Connectors**, or toggle individual connectors per turn.
+- **`Search Web`** — toggle on to include live internet search citations alongside your answer.
+- **Send / Stop button** — sends your prompt (and switches to Stop while an answer streams).
+
+---
+
+## 4. Quick Start Checklist
+
+1. **Install YankeeAI** on Windows using the `.msi` installer (Section 14).
+2. **Choose a brain (Model):**
+   - *Offline local:* Open **Tools → Model Browser** (Section 8), pick a model marked compatible with your PC (quantization `Q4_K_M`), click **Pull**, then select it in **Settings → Models & Retrieval**.
+   - *Cloud API:* Open **Settings → API Keys** (Section 7), paste your OpenAI, Gemini, or Anthropic key, click **Save**, and pick your cloud model.
+3. **Ask a question:** Type anything in the composer and press `Enter`.
+4. **Add your own files (optional):** Click **`+ Add → Upload files`** (or drag and drop files into the chat window), wait a moment for indexing, and ask questions about them.
+
+---
+
+## 5. Starting and Managing Conversations
+
+### Sending your first message
+
+1. Type your question into **Type your message here...**. Press `Shift+Enter` for a new line or `Enter` to send.
+2. Attached files, images, scraped links, and active Knowledge Libraries appear as removable chips (`×`) right above the message box so you always know what context the model sees.
+
+### Starting a new topic
+
+- Click **`+` (New Chat)** at the top-left of the sidebar whenever you switch topics. Keeping unrelated subjects in separate threads stops old context from cluttering new answers.
+- Use **Conversation settings** (top-right sliders inside a chat) when one specific conversation needs a different **Retrieve Top K** or **Context K** than your global default.
+
+### Deleting a conversation
+
+- Conversations are grouped chronologically in the left sidebar (*Today*, *Last week*, month). Hover a thread to copy, export, or delete that single conversation, or click the top-left **Trash icon** to clear all threads.
+
+---
+
+## 6. Teaching YankeeAI With Your Own Documents and Websites
+
+### 6.1 Files — uploading documents
+
+You can upload files directly via **`+ Add → Upload files`**, drag-and-drop onto the chat box, or manage everything centrally from the top-right **Folder icon (My Files)**:
+
+![My Files Dialog](assets/user-guide/03_my_files.png)
+
+1. Click **Upload** (top-right inside **My Files**) to add and index documents into your personal library.
+2. Use **All collections** dropdown or **Search files...** to filter your files, and click column headers (**Name**, **Collection**, **Size**, **Date**) to sort.
+3. Check one or more documents and click **Chat with selected** to launch a chat grounded in those exact files, or click **Delete** to remove selected items.
+
+#### Supported file types and size limit
+
+| Category | Supported Extensions | Limit & Notes |
+| --- | --- | --- |
+| **Documents** | `.pdf`, `.doc`, `.docx`, `.pptx`, `.txt`, `.md` | Max **100 MB** per file; scanned PDFs trigger local OCR automatically |
+| **Data & Spreadsheets** | `.csv`, `.xlsx`, `.json` | Max **100 MB** per file; tables parsed into structured JSON chunks |
+| **Images (Vision)** | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp` | Attach in chat (`+ Add → Attach image` or `Ctrl+V`) with a Vision model |
+
+### 6.2 Collections — organizing files by topic
+
+Switch to the **Collections** tab inside **My Files** to group documents into reusable topic knowledge bases, each bound to its own embedding model:
+
+![Collections Tab](assets/user-guide/04_collections.png)
+
+1. Click **`+ New`**, enter a name and description, select an installed embedding model (**FastEmbed ONNX**, **Ollama**, or **HuggingFace**), and click **Create**.
+2. Open any collection to upload files into it, click **Chat with collection** / **Chat with all**, or check specific rows and click **Chat with selected**.
+3. **Re-index per collection:** Open a collection's menu and choose **Re-index with another model** whenever you want to upgrade embeddings. A collection only switches its active model after re-indexing completes cleanly — if interrupted or failed, your existing working index remains untouched.
+
+### 6.3 Links — adding websites as sources
+
+Open **`+ Add → Add saved links`** in the composer to scrape web pages straight into your prompt context:
+
+![Link Library Dialog](assets/user-guide/05_link_library.png)
+
+1. Paste a URL, enter a **Short title** and optional **Notes**, then click **Save link**.
+2. To include linked sub-pages automatically, check **Discover sub-pages when scraping** and tune **Max depth** and **Max pages**.
+3. Check the desired saved links and click **Scrape selected**. Attached pages appear under **From your links** in replies and stay attached across follow-ups until you remove the chip (`×`).
+
+### 6.4 Retrieval settings — global and per-chat
+
+- **Global defaults:** Configured under **Settings → Models & Retrieval → Retrieval** (**Retrieve Top K** controls how many chunks are fetched from ChromaDB; **Context K** limits how many numbered excerpts `[1]`, `[2]` go into the prompt).
+- **Per-chat override:** Inside any active chat, click the top-right **Conversation settings** icon (sliders) and enable **Override retrieval for this chat** to customize **Retrieve Top K** and **Context K** without altering other conversations.
+
+### 6.5 Backing up and moving a Collection (Import / Export)
+
+- **Export:** Click **Export** on any collection to download `<name>_collection.zip` (containing manifest metadata, Chroma vectors, and source binaries) to your Downloads folder.
+- **Import:** Click **Import** in the **Collections** tab to restore either a standard YankeeAI export `.zip` or a raw Chroma archive. If the matching embedding model is missing on the target PC, YankeeAI prompts you to download/pull it (and offers **Supply files** when restoring raw vector-only archives).
+
+---
+
+## 7. Choosing an AI Model and Provider
+
+Open **Tools → Settings** (or your profile menu) to configure models and API credentials:
+
+![Settings API Keys](assets/user-guide/07_settings_api_keys.png)
+
+YankeeAI supports four provider paths under **Settings → Models & Retrieval → Chat model**:
+
+1. **Native Local (GGUF):** Runs downloaded `.gguf` files directly on your Windows CPU/GPU via built-in `llama.cpp` (Vulkan GPU acceleration supported out of the box) — zero external software needed.
+2. **Ollama (Local Engine):** Hover **Ollama** in the **Chat model** dropdown and click **Configure**. Follow the **Installation** tab (Windows instructions) if Ollama is not installed yet, confirm **Port** (`11434`) on **Setup**, click **Test Connection**, pick **Select Active Model**, and click **Save & Close**.
+3. **Cloud API Providers (OpenAI, Google Gemini, Anthropic):** Open **Settings → API Keys**, paste your key, and click **Save** (use **Get your API key →** if you need one). Keys are encrypted and stored locally on your PC, and you can update or **Remove** any key anytime.
+4. **Custom OpenAI-Compatible Endpoints:** Select *Manage endpoints* inside the **Chat model** dropdown to point YankeeAI to LM Studio, vLLM, OpenRouter, or an internal server.
+
+### 7.1 Tuning a Native / local model's behavior
+
+Inside **Tools → My Models**, open settings on any Native or Ollama model to **Test** a prompt and tune:
+
+- **Temperature:** Use low values (`0.1–0.3`) for factual document Q&A and code; raise (`0.7–0.9`) for brainstorming or creative writing.
+- **Top P / Top K / Min P / Repetition Penalty:** Fine-tune diversity and prevent repetitive loops.
+- **System Prompt:** Set default instructions (tone, language, output structure) applied automatically whenever you chat with that model.
+
+---
+
+## 8. Downloading Local AI Models (Model Browser)
+
+Open **Tools → Model Browser** from the bottom-left sidebar to browse and download local models onto your Windows PC:
+
+![Model Browser Dialog](assets/user-guide/10_model_browser.png)
+
+1. Check the hardware banner near the top (`Your machine: GPU · RAM · cores · free disk`). Models exceeding your machine's memory are flagged automatically with **Too large**.
+2. Choose **HuggingFace Hub** (for **Native Local** GGUF models) or **Ollama Library** (for Ollama models), then search by name or tag (`llama`, `mistral`, `gemma`, `qwen`).
+3. Use filter pills (**All Types**, **Most Downloaded**, **GGUF Only**) to narrow results.
+
+### How to pick a model size
+
+- **Recommended quantization:** Choose **`Q4_K_M`** for most GGUF downloads — it delivers the best balance between speed, RAM/VRAM usage, and answer quality.
+- **Matching your PC memory:**
+  - `8 GB RAM / 4 GB VRAM`: Stick to `2B–4B` models (around `2–3.5 GB` download, e.g., `gemma-4-E4B-it-GGUF`).
+  - `16 GB RAM / 6–8 GB VRAM`: `7B–9B` models (`4–6 GB` `Q4_K_M`) run comfortably.
+  - Avoid models flagged **Too large**, as swapping to disk slows generation dramatically.
+
+---
+
+## 9. Managing Your Downloaded Models (My Models)
+
+Open **Tools → My Models** to view every installed **Native (GGUF)**, **Ollama**, and **FastEmbed (ONNX)** embedding model in a single inventory table:
+
+![My Models Page](assets/user-guide/09_my_models.png)
+
+- Use **Filter models...** or the **Type** dropdown (`All`, `Text gen`, `Embedding`, `Multimodal`) to locate models quickly.
+- Click the action icons on any row to **Test** generation, open **Parameters** (`Temperature`, `System Prompt`), reveal the file folder on Windows, or **Delete** unused models to reclaim storage.
+
+---
+
+## 10. Advanced Settings for Power Users
+
+### 10.1 Global model & provider settings
+
+Open **Settings → Models & Retrieval** to set your active **Chat model**, global **Retrieval** strategy, and **Web search** defaults (*Web search results* count and *Web excerpt length* per page):
+
+![Settings Models & Retrieval](assets/user-guide/06_settings_models_retrieval.png)
+
+### 10.2 Retrieval architecture: Simple RAG vs. Agent RAG
+
+- **Simple RAG (default):** Single-step retrieval — embeds your query, fetches **Retrieve Top K** chunks from ChromaDB, and injects up to **Context K** excerpts into the prompt. Fastest option for everyday document Q&A.
+- **Agent RAG:** Runs retrieval through a LangGraph pipeline, providing the extensible agent graph foundation for multi-step retrieval workflows.
+
+### 10.3 Developer tools and evaluation
+
+Open **Tools → Developer** to quantitatively benchmark retrieval and RAG answer quality using JSONL Golden Sets:
+
+![Developer Golden Set Evaluation](assets/user-guide/12_developer_evaluation.png)
+
+1. Click **Import JSONL** to load a benchmark question/evidence set (or **Export** saved sets).
+2. Configure **Evaluation defaults**: **Top K**, **Embedding model override (optional)**, **RAG context chunks**, and **RAG Ollama model**.
+3. Run **Evaluate** to measure retrieval (`Recall@K`, `NDCG@K`, `Hit@1`, `MRR@K`) or **Evaluate RAG** to grade end-to-end cited answers, then compare results under **History** / **RAG History**.
+
+### 10.4 Knowledge Libraries (external knowledge servers)
+
+Click the **Bookshelf icon** in the top-right chat header (or **`+ Add → Knowledge libraries`** in the composer) to query external vector search APIs (`POST /search`):
+
+![Knowledge Libraries Dialog](assets/user-guide/13_knowledge_libraries.png)
+
+- New to external vector APIs? Click **Try Demo** at the top to attach the built-in sample Knowledge Base immediately.
+- To connect your own server, fill in **Name**, **Endpoint URL**, and optional Bearer **API Key**, then click **+ Add Library**.
+
+### 10.5 Changing the default embedding model
+
+Scroll down inside **Settings → Models & Retrieval** to configure **Indexing** and **Show response metrics**:
+
+![Indexing and Response Metrics](assets/user-guide/06b_settings_indexing_metrics.png)
+
+- **Default embedding model:** Pick an ONNX model (**Multilingual MiniLM L12** supports 50+ languages including Vietnamese and English; **BGE Small/Base** are English-focused) and click **Set as default** / **Download & set as default**. Applies cleanly to new uploads without forcing existing collections to re-index.
+- **Document chunking strategy:** Select how newly uploaded documents are split (default: **Recursive (Default)**).
+- **Show response metrics:** Toggle on to show time to first token (TTFT), generation speed (tokens/sec), and token counts beneath every assistant message.
+
+### 10.6 Connectors (MCP tools)
+
+Open **Settings → Connectors** to connect external accounts and local data sources via the Model Context Protocol (MCP):
+
+![Settings Connectors Page](assets/user-guide/08_settings_connectors.png)
+
+- **Local Offline Connectors:** **Local Files** (folder search), **Documents Reader** (Word, Excel, PDF), **Email Files** (`.eml`, `.mbox`, `.pst`, `.msg`), and **PostgreSQL** (`SELECT`-only queries enforced by 4 layers of write protection).
+- **Google Services (Read-only by default):** **Gmail**, **Google Calendar**, **Google Docs**, and **Google Slides**. Paste your Google Desktop *OAuth client ID* and *secret* once in the shared **Google app** card under **My connectors**, then click **Connect** on each service card.
+- **Custom MCP Servers:** Use **Browse** for presets, **+ Custom** or **Advanced** (raw JSON) to register custom stdio/HTTP MCP tools, and toggle active connectors mid-chat from the composer **Connectors** menu.
+
+> [!TIP]
+> **Smart Multi-Turn Tool Decision (v1.0.2):** You can leave multiple connectors toggled on without slowing down casual messages. Before calling the LLM, YankeeAI's local Transformer decision model classifies each turn as **No tool** (casual conversation/writing), **Reuse history** (answering follow-ups from already fetched data without re-calling APIs), or **Call tool** (injecting only matching tools when new external info or a changed time range such as `"today"` → `"tomorrow"` is requested).
+
+---
+
+## 11. The Built-in Web Browser
+
+Open **Tools → Browser** from the bottom-left sidebar to browse web pages directly inside YankeeAI without switching windows:
+
+![Built-in Web Browser](assets/user-guide/11_builtin_browser.png)
+
+- Open multiple tabs (`+`), navigate with **Back / Forward / Reload**, and use the address bar with recent-history autocomplete.
+- Click the **Star** icon to save bookmarks and manage them via the **Gear** icon (**Browser settings**: **Clear browsing history** / **Clear all bookmarks**).
+
+---
+
+## 12. Web Search Citations and Working With Images (Vision)
+
+### Web Search with inline citations
+
+1. Click **Search Web** below the message box to enable live web retrieval for your turn.
+2. When YankeeAI responds, facts from web pages include clickable inline markers (`[1]`, `[2]`) and a collapsible **Searched the web** sources drawer. Tune result count and excerpt length anytime in **Settings → Models & Retrieval → Web search**.
+
+### Working with images (Vision)
+
+- Paste screenshots straight from your Windows clipboard with **`Ctrl+V`** or choose **`+ Add → Attach image`**.
+- Make sure your active **Chat model** supports Vision (for example `gemma-4-E4B-it-GGUF` or a multimodal cloud model). YankeeAI warns you cleanly if a text-only model is currently selected.
+
+---
+
+## 13. Appearance, Accounts and Everyday Settings
+
+### Guest mode vs. signing in
+
+YankeeAI works in both **Guest mode** (fully local on your Windows PC, zero login required) and **Signed-in mode**:
+
+1. Click **Sign In** at the bottom-left of the sidebar to open your default Windows browser and log in via **Google** or email/password.
+2. Focus returns to YankeeAI automatically once signed in (or click **Cancel** while waiting; login attempts time out after ~5 minutes).
+3. Signed-in users can also view subscription details under **Settings → Plan & Billing**, or click **Log out** in the profile menu to return to Guest mode.
+4. Click the top-right **Sun / Moon** icon anytime to toggle **Light / Dark mode**.
+
+---
+
+## 14. Installing YankeeAI on Windows
+
+### Installation steps
+
+1. Download the latest Windows installer (`YankeeAI_<version>_x64_en-US.msi`) from the [GitHub releases page](https://github.com/isods/yankeeai/releases/latest).
+2. Double-click the `.msi` file and follow the Windows setup wizard until installation completes.
+3. Launch **YankeeAI** from the Start Menu or Desktop shortcut.
+
+### If Windows shows a "Windows protected your PC" warning
+
+Because desktop installers are not yet signed with a commercial code-signing certificate, Windows SmartScreen may display an *"Unknown publisher"* notice.
+
+**Option A — Click through SmartScreen:**
+
+1. Click **More info** on the SmartScreen window.
+2. Click **Run anyway** to begin the installer.
+
+**Option B — Unblock before running (PowerShell):**
 
 ```powershell
 Unblock-File -Path "$HOME\Downloads\YankeeAI_<version>_x64_en-US.msi"
 ```
 
 > [!NOTE]
-> On Windows 11, **Smart App Control** can block the installer outright, with no "Run anyway" option, because it accepts only signed apps and has no per-app exception. If the installer will not start at all, look under **Windows Security → App & browser control → Smart App Control**.
-
-Windows may also ask for administrator permission, showing "Unknown publisher" for the same reason: the build is unsigned.
+> On Windows 11, if **Smart App Control** blocks unsigned `.msi` installers with no *Run anyway* button, check **Windows Security → App & browser control → Smart App Control**. Windows may also prompt for administrator permission during MSI setup.
 
 ---
 
-# Version v1.0.2(current)
+## 15. Troubleshooting Guide
 
-This section describes the **current version** (build date: after 01 Jun 2026 00:31:41 EDT).
+### YankeeAI isn't responding to my messages
+- Confirm a downloaded local model is selected (**Settings → Models & Retrieval**) or a valid cloud API key is saved (**Settings → API Keys**).
+- If using **Ollama**, open **Ollama → Configure → Setup** and verify **Test Connection** shows **Connected** (`http://localhost:11434`).
 
-## What’s new (since v0.0.1)
+### I get a "Login Error" or "Failed to open the login page"
+- Check your internet connection, bring the YankeeAI window forward if a browser sign-in prompt succeeded, or restart the app so the local backend sidecar starts cleanly.
 
-| Feature                                | What it does                                                                     | Where to find it                            |
-| -------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------- |
-| **Native GGUF chat**                   | Run local GGUF models directly via llama-cpp-python (no Ollama required).        | **Tools → My Models** (native models)       |
-| **Native model generation parameters** | Configure temperature, top P, top K, min P, and system prompt for native models. | **Tools → My Models** → model settings      |
-| **RAG architecture switch**            | Choose between **Simple RAG** and **Agent RAG** retrieval pipeline behavior.     | **Tools → My Models** / model settings area |
-| **RAG retrieval settings**             | Override retrieval settings (Top K / Context K) per conversation.                | Chat page toolbar → **Retrieval settings** (layers icon)    |
-| **Multimodal model detection**         | Automatically detect vision capabilities from HuggingFace metadata.              | **Tools → Model Browser**                   |
+### Downloading a model in the Model Browser seems stuck or very slow
+- GGUF models are large (`2–8 GB+`). Verify sufficient free disk space on the hardware bar in **Model Browser** and stable bandwidth, then retry pulling a smaller `Q4_K_M` model.
 
-## Native GGUF chat
+### YankeeAI's answers ignore my uploaded document
+- Open **My Files** and wait until indexing finishes. Verify the document or collection chip is attached above the composer, increase **Retrieve Top K** if needed, or try **Re-index with another model**.
 
-The app now supports running GGUF models directly via llama-cpp-python, without requiring Ollama.
+### "No embedding models are installed" when creating a Collection
+- Scroll to **Settings → Models & Retrieval → Indexing**, choose an embedding model (such as **Multilingual MiniLM L12**), and click **Download & set as default** (or download one in **Tools → Model Browser**).
 
-1. Open **Tools → My Models**.
-2. Switch to the **Native** tab to see installed GGUF models.
-3. Download GGUF models from **Tools → Model Browser** (HuggingFace source).
-4. Select a native model as your active model for chat.
-
-## RAG architecture switch
-
-Choose how the app retrieves context from your files:
-
-- **Simple RAG**: Single-step retrieval. Fetch top K chunks, include up to Context K in the prompt.
-- **Agent RAG**: Use the LangGraph retrieval pipeline (current default behavior).
-
-Found in: **Tools → My Models** → model settings area.
-
-## RAG retrieval settings (per-chat)
-
-Override global retrieval settings for a specific conversation:
-
-1. In any chat, click the **Retrieval settings** (layers) icon in the chat toolbar.
-2. Adjust **Top K** (chunks retrieved) and **Context K** (chunks included in prompt).
-3. Settings apply only to this conversation.
+### A cloud provider (OpenAI, Gemini, Anthropic) or Google Connector isn't working
+- **Cloud API:** Re-enter your API key in **Settings → API Keys**, click **Save**, and verify provider billing/quota.
+- **Google Connectors (Gmail/Calendar/Docs/Slides):** Open **Settings → Connectors → My connectors**, verify your **Google app** Client ID & Secret, ensure your Gmail address is added under *Test users* in Google Cloud Console, and click **Connect / Reconnect**.
 
 ---
 
-# Dev version v0.0.1 (build: 09 Aug 2026)
+## 16. Frequently Asked Questions
 
-## What's new (since last build)
+### Do I need the internet to use YankeeAI?
+No. Once you download a **Native Local** GGUF model (or Ollama model) and a local **FastEmbed** embedding model, chatting and document RAG work 100% offline. Internet is only needed for cloud APIs, **Search Web**, scraping links, and Google Connectors.
 
-### Highlights                                                                                                                            
-                                                                                                                                          
-- Upload PDFs, CSV files, and Excel workbooks with tables preserved for more accurate answers from your data.                             
-- Choose recursive, page-based, or paragraph-based chunking when uploading files.                                                         
-- Add and manage custom LLM and vector-database endpoints from the app.                                                                   
-- Read mathematical formulas, Markdown tables, citations, and images more reliably in chat responses.                                     
-                                                                                                                                          
-### Improvements and fixes                                                                                                                
-                                                                                                                                          
-- Faster, more relevant retrieval from uploaded files, including better citation links.                                                   
-- Better web-search results and heading formatting.                                                                                       
-- Native GGUF models now include a repetition penalty setting to reduce repetitive answers.                                               
-- Improved Windows reliability, including cleaner shutdowns and more robust application logging.  
+### Is my data private?
+Yes. Local chats, uploaded documents, ChromaDB vectors, local email searches, and encrypted API keys stay on your Windows PC. Cloud providers only receive prompts you explicitly send while a cloud model is selected.
 
-## Changes since initial release
+### Can I use more than one AI model?
+Yes. Install multiple Native/Ollama models in **Model Browser** and save keys for multiple cloud providers — you can switch models anytime without losing chat history.
 
-| Feature                                   | What it does                                                                                            | Where to find it                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Web search in chat**                    | Lets the assistant search the web and cite sources in the response.                                     | Chat page toolbar (toggle / globe), and sources shown under assistant messages |
-| **Link library + scraping**               | Save links, select one or more, scrape readable content, and attach it as context to your messages.     | Chat header / toolbar → **Link library**                                       |
-| **Better citations + Sources UI**         | Answers can show clickable inline citations like `[1]` and a **Sources** section under messages.        | Under assistant messages in chat                                               |
-| **Image support (vision models)**         | Attach images (and paste from clipboard) and chat with a vision-capable model.                          | Chat prompt attachments; paste with Cmd/Ctrl+V                                 |
-| **Embedding model management + re-index** | Switch the embedding model used for file indexing and re-index all uploaded files.                      | **Settings → Models & Retrieval → Indexing**                                   |
+### What file types can I upload?
+Documents (`.pdf`, `.doc`, `.docx`, `.pptx`, `.txt`, `.md`), spreadsheets/data (`.csv`, `.xlsx`, `.json`) up to **100 MB per file**, plus images (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`) for Vision chats.
 
-## Web search in chat
+### What is the difference between a Collection and just uploading Files?
+Uploading a file directly inside chat is great for one-off questions. Creating a **Collection** organizes many files by topic, locks in a specific embedding model, supports **Export/Import ZIP** sharing, and lets you re-index the whole topic anytime.
 
-1. Open any chat.
-2. Enable **Web search** in the chat toolbar.
-3. Ask your question.
-4. After the assistant responds, check the **Searched the web** section under the message for the list of sources.
+### How much does this cost?
+YankeeAI Desktop and local Native/Ollama models run for **free** on your PC. Cloud models (OpenAI, Gemini, Anthropic) use your own BYOK API key and are billed by those providers according to your usage.
 
-Notes:
+### Can I undo a deleted conversation or link?
+Deleting individual threads, files, collections, or saved links is permanent unless you previously exported a **Collection `.zip`** backup or exported the chat conversation.
 
-- If you attach images and your local model supports vision, the app may derive better web queries from the image content.
-- Web sources open in your system browser.
+### Can I back up or move a Collection to another computer?
+Yes — click **Export** on the collection inside **My Files → Collections** to save a `.zip` bundle, then click **Import** on another Windows PC running YankeeAI.
 
-## Link library (scrape links into context)
-
-Use this when you want the assistant to answer from one or more web pages.
-
-1. In chat, open **Link library**.
-2. In **Add a link**, enter a URL and a title, then click **Save link**.
-3. Select one or more saved links.
-4. (Optional) Enable **Discover sub-pages when scraping** and adjust **Max depth** / **Max pages**.
-5. Click **Scrape selected**.
-6. When you see **Link context ready**, send your message.
-
-What you get:
-
-- The **Links** button in the chat toolbar is highlighted and shows how many sources are attached, and a chip above the message box lists them. Click **×** on the chip to remove the context.
-- The answer is grounded on the scraped pages, and each source is listed under the answer in a **From your links** section with its excerpt and a clickable link. Inline `[1]`, `[2]` markers in the answer are clickable and show the matching excerpt.
-- Link context **stays attached** for every following message by default, and is re-matched to each new question. Click **Keep attached** on the chip to stop reusing it (it then applies to your next message only), or **×** to remove it.
-- If you change your question after scraping, the app re-matches the pages it already downloaded against your updated question before sending (no re-download), so the retrieved parts match what you actually asked.
-
-Tips:
-
-- If a page can't be scraped (JS-heavy sites, blocked bots), try opening it externally and using another source.
-- Scraped pages are filtered to the chunks that best match your question, so a long page only contributes its relevant parts.
-
-## Images in chat (vision)
-
-You can include images in two ways:
-
-1. Click the image/file attachment control and choose an image file.
-2. Paste an image with Cmd/Ctrl+V.
-
-Important:
-
-- Image understanding requires a **vision-capable** model (for Ollama, the UI will warn if the current model does not support vision).
-
-## Embedding model & re-index (desktop)
-
-1. Open **Settings → Models & Retrieval** and scroll to **Indexing**.
-2. Choose an **Embedding model**.
-3. Click **Apply & Re-index**.
-4. Confirm the switch.
-
-Re-indexing status is shown with a progress bar.
+### I see a "Windows protected your PC" warning when installing — is that safe?
+Yes, when downloaded directly from the official [GitHub releases page](https://github.com/isods/yankeeai/releases/latest). The notice appears because open-source/beta Windows builds do not yet carry a paid commercial certificate — see Section 14 to unblock or click **Run anyway**.
 
 ---
 
-## 1. Log In
-
-YankeeAI Desktop supports **guest use** (local chat without an account) and **signed-in use** (synced account, cloud features, and profile).
-
-### Sign in
-
-1. Open the app. If you are not signed in, the sidebar shows **Sign In** at the bottom.
-2. Click **Sign In**. Your default browser opens to the login page.
-3. A notification appears: **Waiting for browser sign in**. Complete login in the browser:
-   - Use **Google**, or
-   - Sign in with **email and password** if you already have an account.
-4. If you already have a web session, you may be asked to confirm using that account for the desktop app.
-5. After success, the browser shows a confirmation page and the app focuses again. You are taken to **Chat**, and a success message is shown.
-
-Your credentials are handled securely: tokens are stored locally by the app backend (sidecar), not in the browser redirect URL.
-
-### Cancel sign-in
-
-While the waiting notification is visible, click **Cancel** to stop the attempt. You must start **Sign In** again if you change your mind.
-
-If sign-in takes too long (about 5 minutes), it times out automatically. Check your internet connection and try again.
-
-### Sign out
-
-1. Click your **profile** at the bottom of the sidebar.
-2. Choose **Log out**.
-
-You return to guest mode and can continue using local features where available.
-
-### Troubleshooting login
-
-| Issue                                           | What to try                                                                                        |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Browser does not open                           | Check network connection; quit and restart the app.                                                |
-| Login succeeds in browser but app stays waiting | Bring the desktop app to the front; if needed, restart the app (deep link may resume the session). |
-| **Login Error** toast                           | Confirm the app backend is running and you are online.                                             |
-
----
-
-## 2. Pull a Model and Use It
-
-Local chat uses **Ollama** on your machine. You must install Ollama, connect the app to it, download at least one model, then select it for chat.
-
-### Step A — Install and connect Ollama
-
-1. Open **Tools** (wrench icon in the sidebar) → **Configure Local Ollama**, or use the setup prompt when you first choose Ollama as a provider.
-2. On the **Installation** tab, follow the steps for your OS (macOS, Windows, or Linux).
-3. On the **Setup** tab:
-   - Confirm **Operating System** and **Port** (default `11434`).
-   - Click **Test Connection**. Wait for **Connected**.
-4. If models already appear under **Select Active Model**, pick one and click **Save & Close**.
-
-### Step B — Pull (download) a model
-
-1. Open **Tools** → **Model Browser** (or **Open Model Browser** from the Ollama setup dialog).
-2. Choose a source:
-   - **HuggingFace Hub** — search GGUF models; pick a **quantization** (e.g. `Q4_K_M`) before pulling.
-   - **Ollama Library** — browse official Ollama models.
-3. Filter by type if needed: **Chat / Text Gen** or **Embedding**.
-4. Click **Pull** on a model. Progress is shown while the download runs (this can take minutes and uses disk space).
-5. When the pull finishes, **Use Model** appears. Click it to set that model as your active Ollama model for chat.
-
-You can also pull from the terminal (Ollama must be running):
-
-```bash
-ollama pull llama3.2:3b
-```
-
-### Step C — Use a model in chat
-
-- After **Use Model**, new messages use that model automatically.
-- To change the model anytime:
-  - **Tools** → **Model Browser** → **Use Model** on another downloaded model, or
-  - **Tools** → **My Models** to see everything installed locally, or
-  - Chat toolbar → **Model & provider settings** (gear) → pick provider **Ollama** and the model.
-
-### My Models page
-
-**Tools** → **My Models** lists all models Ollama has on disk. You can:
-
-- Search and sort the list
-- **Test** a model with a short prompt
-- Adjust **temperature**, **top P**, **top K**, **min P**, and **system prompt** per model
-- **Delete** a model to free disk space
-
-### Embedding models (for collections)
-
-Collections need a separate **embedding** model (not the same as your chat model). When you create a collection, only embedding models **already on your device** are offered. Pull embedding models via **Model Browser** (filter **Embedding**) or install them through collection import flows when prompted.
-
----
-
-## 3. File Ingesting
-
-The app can read your documents and use them as context in chat. Open the knowledge UI from the **folder** icon in the chat toolbar (**My Files**).
-
-### Supported file types
-
-| Type        | Extensions           |
-| ----------- | -------------------- |
-| Documents   | PDF, DOC, DOCX, PPTX |
-| Text / data | TXT, MD, CSV, JSON   |
-
-**Maximum file size:** 100 MB per file.
-
-Unsupported types show a warning and are skipped.
-
-### Attach files in chat
-
-1. On a **new chat** or an **existing chat**, click the **paperclip** next to the message box.
-2. Select one or more supported files.
-3. Files are uploaded and processed. A progress indicator may appear while processing runs.
-4. Attached files show as chips above the input. Send a message to start the chat (new chat) or continue the conversation.
-
-**Tips:**
-
-- You can attach files **before** typing your first message on the welcome screen.
-- **Paste** supported files from the clipboard where the app allows it.
-- For **images** (JPG, PNG, GIF, WebP), use a **vision-capable** Ollama model (e.g. LLaVA, Gemma 3 vision). The attach control explains if your current model does not support images.
-
-### My Files (global uploads)
-
-1. Click the **folder** icon in the chat header → **My Files**.
-2. Open the **Files** tab.
-3. Use **Upload** to add files to your personal knowledge base (not tied to a collection yet).
-4. Select rows and click **Add context** to attach them to a **new chat** on the home screen.
-5. Use **Delete** to remove files you no longer need.
-
-Uploaded files are indexed for search. Processing status is tracked per file (`pending`, `processing`, `completed`, `failed`).
-
-### File context in conversations
-
-When files are attached, the app enables **file context** for that conversation so answers can cite relevant passages. If you attach files from **My Files** or a **collection**, context stays on until you remove the attachments.
-
-To re-index all global files after changing the default embedding model, go to **Settings** → **Files** (desktop) and run **Re-index** with the new model.
-
----
-
-## 4. Collection Operations
-
-A **collection** is a named group of files that share one **embedding model**. The app builds a vector index so chat can retrieve the most relevant chunks across those files.
-
-Manage collections in **My Files** → **Collections** tab.
-
-### Create a collection
-
-1. Open **My Files** → **Collections**.
-2. Click **New**.
-3. Enter a **name** and optional **description**.
-4. Choose an **embedding model** (only models already on this device are listed):
-   - **Ollama (local)** — e.g. `nomic-embed-text`
-   - **Hugging Face (cached)** — models already downloaded on the machine
-5. Click **Create**.
-
-If no embedding model is available, pull one from **Model Browser** (type **Embedding**) or complete the install steps when importing an archive.
-
-### Add files to a collection
-
-1. In **Collections**, click a collection **name** to open it.
-2. Click **Upload** and choose supported files (same types as in [File ingesting](#3-file-ingesting)).
-3. Wait for uploads to finish. The file list refreshes with processing status.
-
-You can also upload into a collection from the global **Files** tab by filtering and assigning where the UI allows.
-
-### Chat with a collection
-
-- From the collection list: click the **chat** icon on a row (**Chat with collection**). Requires at least one file.
-- Inside a collection: click **Chat with all** to attach every file in that collection to a new chat.
-
-You are taken to the chat screen with a **collection card** showing the name, file count, and embedding model. Send a message to ask questions across the whole collection.
-
-To use only **some** files: open the collection, select rows, and use **Add context** (same as global files).
-
-### Rename, export, and delete
-
-| Action     | How                                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Rename** | Pencil icon on the collection row → edit name → confirm                                                           |
-| **Export** | Download icon → saves a ZIP to **Downloads** (`<name>_collection.zip`) with manifest, vectors, and original files |
-| **Delete** | Trash icon → click again to confirm. Removes the collection and its indexed data                                  |
-
-### Import a collection
-
-**Import** accepts a ZIP export from this app (or a compatible archive).
-
-1. Click **Import** on the Collections tab and choose a `.zip` file.
-2. **Standard export (with manifest):**
-   - The app reads `manifest.json`, checks embedding model and files.
-   - If some files are missing from the ZIP, you can continue with a warning or cancel.
-   - If a collection with the same embedding model and overlapping content exists, you may **merge**, **import as copy**, or **cancel**.
-   - If the embedding model is not installed, you are prompted to **pull** (Ollama) or **download** (Hugging Face) before import finishes.
-3. **Raw Chroma archive (no manifest):**
-   - A guided dialog asks for collection name, description, and embedding model.
-   - Install the embedding model if needed, then the app restores vectors and files.
-
-### Supply missing raw files
-
-After import, some entries may show as missing originals (`has_raw_file` false). Inside the collection:
-
-- **Supply files** — upload a ZIP that contains the missing originals, matched by name/hash, or
-- Per-row action to supply a single raw file.
-
-This is only needed when vectors were imported but binary originals were not in the export.
-
-### Collections vs. chat attachments
-
-|                 | **Global file (Files tab)**      | **Collection**                                |
-| --------------- | -------------------------------- | --------------------------------------------- |
-| Embedding model | App default (Settings → Files)   | Fixed at collection creation                  |
-| Best for        | One-off documents, mixed uploads | Persistent knowledge base, many related files |
-| Attach to chat  | Select files → **Add context**   | **Chat with collection** or select subset     |
-
-### Troubleshooting collections
-
-| Issue                               | What to try                                                                                                                 |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Collection is empty** for chat    | Upload at least one file and wait until processing completes.                                                               |
-| Import fails                        | Use a valid export ZIP; check embedding model id matches an installed model.                                                |
-| Wrong answers from collection       | Confirm you started chat via **Chat with collection** and the embedding model matches the one used when files were indexed. |
-| Pull / download during import stuck | Ensure Ollama is running (for `ollama:…` models) or wait for Hugging Face cache download on first use.                      |
-
----
-
-## Quick reference
-
-| Goal                                | Where to go                                              |
-| ----------------------------------- | -------------------------------------------------------- |
-| Sign in                             | Sidebar → **Sign In**                                    |
-| Install Ollama                      | **Tools** → setup modal → **Installation**               |
-| Download a chat model               | **Tools** → **Model Browser** → **Pull** → **Use Model** |
-| Manage installed models             | **Tools** → **My Models**                                |
-| Upload a file for one chat          | Chat → **paperclip**                                     |
-| Manage all files & collections      | Chat header → **folder** → **My Files**                  |
-| New collection                      | **My Files** → **Collections** → **New**                 |
-| Ask questions over a knowledge base | **Collections** → **Chat with collection**               |
+## Appendix A. Quick-Reference Icon Map
+
+| Where | Control / Icon | Action |
+| --- | --- | --- |
+| Top-left Sidebar | Sidebar toggle / **`+`** / Trash icon | Collapse sidebar / Start new chat / Clear all chats |
+| Bottom-left Sidebar | **Sign In** (or Profile) / **Tools** | Sign in or log out / Open Developer, My Models, Model Browser, Browser, Settings |
+| Top-right Chat Header | **Sun/Moon** / **Folder** / **Bookshelf** | Light-Dark theme / **My Files & Collections** / **Knowledge libraries** |
+| Active Chat Header | **Export** / **Sliders** | Export conversation / Per-chat **Conversation settings** (`Top K` & `Context K`) |
+| Message Composer | **`+ Add`** / **`Connectors`** / **`Search Web`** | Upload files, attach image, Link library, Knowledge libraries / Toggle MCP / Live web search |
+| Settings Navigation | **API Keys**, **Plan & Billing**, **Models & Retrieval**, **Connectors** | Provider keys, billing status, model/RAG/indexing/metrics defaults, MCP & Google OAuth setup |
