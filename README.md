@@ -1,6 +1,6 @@
 # YankeeAI Desktop (Windows) — Complete User Guide
 
-# Version v1.0.3(current)
+# Version v1.0.4(current)
 
 ## What's New in v1.0.2 (2026-11-22)
 

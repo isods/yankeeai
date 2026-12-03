@@ -2,6 +2,17 @@
 
 <!-- release-notes -->
 
+## v1.0.4 - 2026-12-03
+
+### Changes
+- style: auto-format code
+- feat(chat): show model attribution only where it changes
+- feat(chat): show provider/model badge on assistant messages
+- refactor(ollama): stream chat through the backend
+- fix(auth): persist rotated desktop tokens after /status refresh
+- style: auto-format code
+- fix(mcp): close stdio sessions on the event loop that spawned them
+
 ## v1.0.3 - 2026-11-29
 
 ### Changes
