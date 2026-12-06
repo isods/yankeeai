@@ -2,6 +2,15 @@
 
 <!-- release-notes -->
 
+## v1.0.5 - 2026-12-06
+
+### Changes
+- feat(chat): prompt first-run users to download a local model
+- fix(rag): report scanned-PDF OCR failures and show one composer entry per upload
+- fix(chat): stop sending top_p to Anthropic alongside temperature
+- feat(ci): allow publishing pre-built release bundles without rebuild
+- fix(chat): route custom OpenAI-compatible endpoints through backend
+
 ## v1.0.4 - 2026-12-03
 
 ### Changes
